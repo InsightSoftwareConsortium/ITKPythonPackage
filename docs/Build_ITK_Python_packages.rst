@@ -297,8 +297,9 @@ artifacts) so that external module builds can skip the costly ITK compilation st
 These are the same caches distributed via `ITKPythonBuilds
 <https://github.com/InsightSoftwareConsortium/ITKPythonBuilds>`_ releases.
 
-``release-wheels`` builds a cache for every target it builds, by passing
-``--build-itk-tarball-cache`` to ``build_wheels.py``:
+``release-wheels`` builds a cache, by passing ``--build-itk-tarball-cache``
+to ``build_wheels.py``, for every manylinux target it builds, and for a macOS
+or Windows target built from the checkout and build root listed below:
 
 .. code-block:: bash
 
@@ -318,18 +319,22 @@ Or via ``build_wheels.py`` directly:
      --build-itk-tarball-cache
 
 .. important::
-   Build caches embed absolute paths. They must be extracted to the same path
-   they were built from or CMake will fail to locate required files. The
-   standard CI/CD paths are:
+   Build caches embed absolute paths, of both the build root and the
+   ITKPythonPackage checkout. They must be extracted to the same paths they
+   were built from or CMake will fail to locate required files. The standard
+   CI/CD paths are:
 
-   - **manylinux (Docker)**: ``/work/ITKPythonPackage-build``
-   - **macOS**: ``/Users/svc-dashboard/D/P/ITKPythonPackage-build``
-   - **Windows**: ``C:\BDR``
+   - **manylinux (Docker)**: checkout ``/work/ITKPythonPackage``, build root
+     ``/work/ITKPythonPackage-build``
+   - **macOS**: checkout ``/Users/svc-dashboard/D/P/ITKPythonPackage``, build
+     root ``/Users/svc-dashboard/D/P/ITKPythonPackage-build``
+   - **Windows**: checkout ``C:\BDR\IPP``, build root ``C:\BDR``
 
-   ``release-wheels`` uses the manylinux and Windows paths by default. On
-   macOS, clone the repository at ``/Users/svc-dashboard/D/P/ITKPythonPackage``
-   or pass ``--build-root /Users/svc-dashboard/D/P/ITKPythonPackage-build``
-   (``--build-dir-root`` for ``build_wheels.py``).
+   ``release-wheels`` makes the macOS and Windows caches only from these
+   paths, so clone the repository there and leave out ``--build-root``; from
+   any other checkout or build root it builds the wheels without a cache. Run
+   ``build_wheels.py`` from the checkout above with ``--build-dir-root`` set to
+   the build root above.
 
 
 Output Artifacts

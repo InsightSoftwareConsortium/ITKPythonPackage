@@ -388,7 +388,9 @@ To see how to build ITK Python Build Caches, see this section:
 
 `release-wheels` builds the caches compatible with GitHub Actions CI and the
 ITKPythonBuilds repository alongside the wheels: it passes
-`--build-itk-tarball-cache` to `build_wheels.py` for every target.
+`--build-itk-tarball-cache` to `build_wheels.py` for every manylinux target,
+and for a macOS or Windows target built from the checkout and build root
+below.
 
 ```bash
 pixi run release-wheels v6.0rc01
@@ -399,22 +401,24 @@ build root (`scripts/wheel_packaging.py`); Windows writes
 `ITKPythonBuilds-windows.zip` in the build root.
 
 > [!IMPORTANT]
-> Build caches embed absolute paths. If you extract a tarball to a different
-> path than it was built with, CMake will fail. The paths CI extracts to are:
+> Build caches embed absolute paths, of both the build root and the
+> ITKPythonPackage checkout. If you extract a tarball to different paths than
+> it was built with, CMake will fail. The paths CI extracts to are:
 >
-> | Platform           | Path the cache must be built at                   |
-> | ------------------ | ------------------------------------------------- |
-> | manylinux (Docker) | `/work/ITKPythonPackage-build`                    |
-> | macOS              | `/Users/svc-dashboard/D/P/ITKPythonPackage-build` |
-> | Windows            | `C:\BDR`                                          |
+> | Platform           | ITKPythonPackage checkout                   | Build root                                        |
+> | ------------------ | ------------------------------------------- | ------------------------------------------------- |
+> | manylinux (Docker) | `/work/ITKPythonPackage`                    | `/work/ITKPythonPackage-build`                    |
+> | macOS              | `/Users/svc-dashboard/D/P/ITKPythonPackage` | `/Users/svc-dashboard/D/P/ITKPythonPackage-build` |
+> | Windows            | `C:\BDR\IPP`                                | `C:\BDR`                                          |
 >
-> `release-wheels` uses the manylinux and Windows paths by default. On macOS
-> its build root is `<repo>/../ITKPythonPackage-build`, so clone the
-> repository at `/Users/svc-dashboard/D/P/ITKPythonPackage` or pass
-> `--build-root /Users/svc-dashboard/D/P/ITKPythonPackage-build`.
-> `build_wheels.py` called directly defaults to `C:\BDR` on Windows and to
-> `<repo>/../ITKPythonPackage-build` elsewhere, so a macOS cache built that way
-> needs `--build-dir-root` set to the path in the table, or it will not be
+> `release-wheels` makes the macOS and Windows caches only from these paths:
+> clone the repository at `/Users/svc-dashboard/D/P/ITKPythonPackage` on macOS
+> and at `C:\BDR\IPP` on Windows, and leave out `--build-root`. From any other
+> checkout or build root it builds the wheels without a cache and prints a
+> `NOTE`. `build_wheels.py` called directly does not check: run it from the
+> checkout in the table with `--build-dir-root` set to the build root in the
+> table (its default is `C:\BDR` on Windows and
+> `<repo>/../ITKPythonPackage-build` elsewhere), or the cache will not be
 > usable by the reusable workflow. Check a finished cache with:
 >
 > ```bash
