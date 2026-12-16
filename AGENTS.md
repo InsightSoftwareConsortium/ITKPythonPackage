@@ -123,7 +123,7 @@ version throughout.
 
 Upload the full set to TestPyPI and install it from there before anything
 goes to PyPI. A file can be uploaded only once, on TestPyPI as on PyPI, so
-use a fresh development version (for example `6.0b3.dev1`) for each trial.
+use a fresh development version (for example `6.0rc1.dev1`) for each trial.
 
 1. **Get access.** TestPyPI accounts are separate from PyPI and GitHub.
    Enable two-factor authentication, then ask an owner of the `itk` and

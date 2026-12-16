@@ -106,7 +106,7 @@ Linux
 
    pixi run python3 scripts/build_wheels.py \
      --platform-env linux-py311 \
-     --itk-git-tag v6.0b01 \
+     --itk-git-tag v6.0rc01 \
      --no-build-itk-tarball-cache
 
 macOS
@@ -116,7 +116,7 @@ macOS
 
    pixi run python3 scripts/build_wheels.py \
      --platform-env macosx-py311 \
-     --itk-git-tag v6.0b01 \
+     --itk-git-tag v6.0rc01 \
      --no-build-itk-tarball-cache
 
 Windows
@@ -128,7 +128,7 @@ Similarly, on windows
 
    pixi run python3 scripts/build_wheels.py `
      --platform-env windows-py311 `
-     --itk-git-tag v6.0b01 `
+     --itk-git-tag v6.0rc01 `
      --no-build-itk-tarball-cache
 
 
@@ -208,7 +208,7 @@ for example::
 
    pixi run python3 scripts/build_wheels.py \
      --platform-env macosx-py311 \
-     --itk-git-tag v6.0b01 \
+     --itk-git-tag v6.0rc01 \
      -DBUILD_SHARED_LIBS:BOOL=OFF
 
 
@@ -302,7 +302,7 @@ These are the same caches distributed via `ITKPythonBuilds
 
 .. code-block:: bash
 
-   pixi run release-wheels v6.0b01
+   pixi run release-wheels v6.0rc01
 
 POSIX builds write ``dist/ITKPythonBuilds-<platform>-<arch>.tar.zst`` under the
 build root (``scripts/wheel_packaging.py``); Windows writes
@@ -314,7 +314,7 @@ Or via ``build_wheels.py`` directly:
 
    pixi run python3 scripts/build_wheels.py \
      --platform-env macosx-py311 \
-     --itk-git-tag v6.0b01 \
+     --itk-git-tag v6.0rc01 \
      --build-itk-tarball-cache
 
 .. important::
@@ -453,7 +453,7 @@ repository.
 .. code-block:: bash
 
    pixi run -e publish publish-tarball-cache \
-     --itk-package-version v6.0b02 \
+     --itk-package-version v6.0rc01 \
      --build-dir-root /path/to/build \
      --create-release
 
@@ -466,7 +466,7 @@ Additional options:
    * - Option
      - Description
    * - ``--itk-package-version``
-     - **(required)** Release tag name (e.g. ``v6.0b02``)
+     - **(required)** Release tag name (e.g. ``v6.0rc01``)
    * - ``--build-dir-root``
      - Root of the build directory; tarballs are found in its ``dist/``
        (POSIX ``.tar.zst``) or inside it (Windows ``.zip``)

@@ -1,8 +1,8 @@
 """Upload ITK build cache tarballs to a GitHub Release.
 
 Usage:
-    pixi run -e publish publish-tarball-cache --itk-package-version v6.0b02
-    pixi run -e publish publish-tarball-cache --itk-package-version v6.0b02 --create-release
+    pixi run -e publish publish-tarball-cache --itk-package-version v6.0rc01
+    pixi run -e publish publish-tarball-cache --itk-package-version v6.0rc01 --create-release
 
 Authentication:
     Set the GH_TOKEN environment variable, or run `gh auth login` beforehand.
@@ -34,7 +34,7 @@ def main() -> int:
     parser.add_argument(
         "--itk-package-version",
         required=True,
-        help="Release tag name, e.g. v6.0b02",
+        help="Release tag name, e.g. v6.0rc01",
     )
     parser.add_argument(
         "--repo",

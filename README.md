@@ -88,13 +88,13 @@ cd ITKPythonPackage
 One command builds every release wheel the machine can build:
 
 ```bash
-pixi run release-wheels v6.0b03
+pixi run release-wheels v6.0rc01
 ```
 
 For a branch or commit, also give the package version:
 
 ```bash
-pixi run release-wheels 2385a1b5d9 6.0b3
+pixi run release-wheels 2385a1b5d9 6.0rc1
 ```
 
 | Machine       | Wheels it builds                         |
@@ -177,10 +177,10 @@ Available pixi platform build environments:
 | `windows`      | x86_64          | py311           |
 
 ```bash
-# Building ITK Python Wheels on macOS for ITK v6.0b01
+# Building ITK Python Wheels on macOS for ITK v6.0rc01
 pixi run -e macosx-py311 python3 scripts/build_wheels.py \
   --platform-env macosx-py311 \
-  --itk-git-tag v6.0b01 \
+  --itk-git-tag v6.0rc01 \
   --no-build-itk-tarball-cache
 ```
 
@@ -190,8 +190,8 @@ Key options:
 | -------------------------------- | ------------------------------------------------------ | ----------------------------- |
 | `--platform-env`                 | Target platform and Python version                     | `macosx-py311`                |
 | `--build-dir-root`               | Location for build artifacts                           | `/tmp/ITKPythonPackage-build` |
-| `--itk-git-tag`                  | ITK version/branch/commit to use                       | `0ffcaed`, `main`, `v6.0b01`  |
-| `--itk-package-version`          | PEP440 version string for wheels                       | `v6.0b01`                     |
+| `--itk-git-tag`                  | ITK version/branch/commit to use                       | `0ffcaed`, `main`, `v6.0rc01` |
+| `--itk-package-version`          | PEP440 version string for wheels                       | `v6.0rc01`                    |
 | `--manylinux-version`            | Manylinux standard version                             | `_2_28`                       |
 | `--module-source-dir`            | Path to remote module to build                         | `/path/to/module`             |
 | `--itk-module-deps`              | Remote module dependencies                             | `Mod1@tag:Mod2@tag`           |
@@ -331,8 +331,8 @@ manylinux wheels are built inside the manylinux container, which
 
 ```bash
 ITK_SOURCE_DIR=/path/to/your/ITK \
-ITK_GIT_TAG=v6.0b03 \
-ITK_PACKAGE_VERSION=v6.0b03 \
+ITK_GIT_TAG=v6.0rc01 \
+ITK_PACKAGE_VERSION=v6.0rc01 \
 bash scripts/dockcross-manylinux-build-wheels.sh py311
 ```
 
@@ -391,7 +391,7 @@ ITKPythonBuilds repository alongside the wheels: it passes
 `--build-itk-tarball-cache` to `build_wheels.py` for every target.
 
 ```bash
-pixi run release-wheels v6.0b03
+pixi run release-wheels v6.0rc01
 ```
 
 POSIX builds write `dist/ITKPythonBuilds-<platform>-<arch>.tar.zst` under the
@@ -437,7 +437,7 @@ To publish the tarball caches to a GitHub Release, you can run:
 > searched, for caches left by older builds.
 
 ```bash
-pixi run -e publish publish-tarball-cache --itk-package-version v6.0b02 --build-dir-root /path/to/build/root
+pixi run -e publish publish-tarball-cache --itk-package-version v6.0rc01 --build-dir-root /path/to/build/root
 ```
 
 Users can also specify the GitHub repository to publish to using `--repo` (defaults to ITKPythonBuilds) and

@@ -75,8 +75,8 @@ download-and-build scripts can be run locally. Each script:
 
 Set the ITK PEP 440 compliant version before running any script::
 
-   export ITK_PACKAGE_VERSION=v6.0b01   # Linux / macOS
-   $env:ITK_PACKAGE_VERSION = "v6.0b01" # Windows PowerShell
+   export ITK_PACKAGE_VERSION=v6.0rc01  # Linux / macOS
+   $env:ITK_PACKAGE_VERSION = "v6.0rc01" # Windows PowerShell
 
 Linux (manylinux)
 -----------------
@@ -117,7 +117,7 @@ Open a PowerShell terminal:
 .. code-block:: powershell
 
    cd C:\ITKMyModule
-   $env:ITK_PACKAGE_VERSION = "v6.0b01"
+   $env:ITK_PACKAGE_VERSION = "v6.0rc01"
    $env:MODULE_SRC_DIRECTORY = /path/to/module
    .\ITKPythonPackage\scripts\windows-download-cache-and-build-module-wheels.ps1 -python_version_minor 10
 
@@ -144,7 +144,7 @@ Key environment variables:
      - Default
      - Description
    * - ``ITK_PACKAGE_VERSION``
-     - ``v6.0b01``
+     - required
      - PEP 440 ITK release to build against
    * - ``TARGET_ARCH``
      - ``x64``
@@ -191,7 +191,7 @@ For more control over build option, call ``build_wheels.py`` directly with
 
    pixi run python3 scripts/build_wheels.py \
      --platform-env macosx-py311 \
-     --itk-git-tag v6.0b01 \
+     --itk-git-tag v6.0rc01 \
      --module-source-dir /path/to/ITKMyModule \
      --no-skip-itk-build \
      --no-skip-itk-wheel-build \
@@ -209,7 +209,7 @@ shell scripts):
 
    pixi run python3 scripts/build_wheels.py \
      --platform-env macosx-py311 \
-     --itk-git-tag v6.0b01 \
+     --itk-git-tag v6.0rc01 \
      --module-source-dir /path/to/ITKMyModule \
      --itk-module-deps "InsightSoftwareConsortium/ITKMeshToPolyData@v1.0.0" \
      --no-build-itk-tarball-cache

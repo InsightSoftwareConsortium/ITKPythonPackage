@@ -190,8 +190,8 @@ def package_version(itk_ref: str, ref_is_tag: bool, version: str | None) -> str:
     bare = version.removeprefix("v")
     if not _PEP440_RELEASE.match(bare):
         msg = (
-            f"{version!r} is not a version PyPI accepts, such as v6.0b03 or "
-            f"6.0b3; pass one after the ITK ref."
+            f"{version!r} is not a version PyPI accepts, such as v6.0rc01 or "
+            f"6.0rc1; pass one after the ITK ref."
         )
         raise SystemExit(msg)
     return bare
@@ -387,11 +387,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description=__doc__.split("\n\n")[0],
         epilog="Targets: " + ", ".join(TARGETS),
     )
-    parser.add_argument("itk_ref", help="ITK tag, branch or commit, e.g. v6.0b03")
+    parser.add_argument("itk_ref", help="ITK tag, branch or commit, e.g. v6.0rc01")
     parser.add_argument(
         "package_version",
         nargs="?",
-        help="wheel version, e.g. 6.0b3; defaults to the tag for a tag ref",
+        help="wheel version, e.g. 6.0rc1; defaults to the tag for a tag ref",
     )
     parser.add_argument(
         "--targets",
