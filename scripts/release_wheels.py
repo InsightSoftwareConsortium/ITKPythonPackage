@@ -86,6 +86,10 @@ class ReleaseTarget:
     pixi_env: str | None = None
     container_arch: Arch | None = None
     native_host: Host | None = None
+    # (ITKPythonPackage checkout, build root) where the module build scripts
+    # unpack this target's build cache; it records absolute paths, so module
+    # builds can use only a cache built there.
+    module_paths: tuple[Path, Path] | None = None
 
     @property
     def in_container(self) -> bool:
@@ -100,12 +104,17 @@ RELEASE_TARGETS: dict[str, ReleaseTarget] = {
             "itk*-win_amd64.whl",
             pixi_env="windows-py311",
             native_host=Host(OS.WINDOWS, Arch.X86_64),
+            module_paths=(WINDOWS_BUILD_DIR_ROOT / "IPP", WINDOWS_BUILD_DIR_ROOT),
         ),
         ReleaseTarget(
             "macos-arm64",
             "itk*-macosx_*_arm64.whl",
             pixi_env="macosx-py311",
             native_host=Host(OS.DARWIN, Arch.AARCH64),
+            module_paths=(
+                Path("/Users/svc-dashboard/D/P/ITKPythonPackage"),
+                Path("/Users/svc-dashboard/D/P/ITKPythonPackage-build"),
+            ),
         ),
         ReleaseTarget(
             "manylinux-x64",
@@ -166,6 +175,25 @@ def unbuildable_reason(target: str, host: Host) -> str | None:
             "SDK and tools, and the import test runs the wheels"
         )
     return "Windows wheels need a Windows x64 host"
+
+
+def cache_unusable_reason(target: str, ipp_dir: Path, build_root: Path) -> str | None:
+    """Why module builds could not use *target*'s build cache, or None."""
+    paths = RELEASE_TARGETS[target].module_paths
+    if paths is None:
+        return None
+    # Lexically, not resolve(): a relative or ".." spelling of the same path
+    # matches, but one reached through a symlink records other paths.
+    spellings = (*paths, ipp_dir, build_root)
+    normalized = [Path(os.path.abspath(p)) for p in spellings]  # noqa: PTH100
+    if normalized[:2] == normalized[2:]:
+        return None
+    checkout, root = paths
+    return (
+        f"module builds unpack it with ITKPythonPackage at {checkout} and the "
+        f"build root at {root}, and it records absolute paths; this build has "
+        f"{ipp_dir} and {build_root}"
+    )
 
 
 def select_targets(requested: list[str] | None, host: Host) -> list[str]:
@@ -306,6 +334,11 @@ def plan(
         release_target = RELEASE_TARGETS[target]
         if release_target.pixi_env is not None:
             env_name = release_target.pixi_env
+            cache_flag = (
+                []
+                if cache_unusable_reason(target, IPP_DIR, native_root)
+                else ["--build-itk-tarball-cache"]
+            )
             steps.append(
                 Step(
                     target,
@@ -326,7 +359,7 @@ def plan(
                         commit,
                         "--itk-package-version",
                         version,
-                        "--build-itk-tarball-cache",
+                        *cache_flag,
                         "--use-compiler-cache",
                     ],
                     dist_dir=native_root / "dist",
@@ -409,7 +442,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help=(
             "build root of the native (Windows or macOS) build and its ITK "
             "checkout; default C:\\BDR on Windows, ../ITKPythonPackage-build "
-            "elsewhere. Give each checkout its own, short on Windows."
+            "elsewhere. Give each checkout its own, short on Windows. The build "
+            "cache is made only from the checkout and build root module builds "
+            "unpack it to."
         ),
     )
     parser.add_argument(
@@ -422,7 +457,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     host = Host.detect()
     targets = select_targets(args.targets, host)
-    itk_source = native_build_root(args.build_root) / "ITK"
+    build_root = native_build_root(args.build_root)
+    itk_source = build_root / "ITK"
 
     if args.dry_run:
         commit = args.itk_ref
@@ -446,6 +482,12 @@ def main(argv: list[str] | None = None) -> int:
             flush=True,
         )
     print(f"ITK {args.itk_ref} = {commit}; package version {version}", flush=True)
+    for target in targets:
+        if reason := cache_unusable_reason(target, IPP_DIR, build_root):
+            print(
+                f"NOTE: building {target} without its build cache: {reason}.",
+                flush=True,
+            )
 
     failed = []
     for step in plan(
