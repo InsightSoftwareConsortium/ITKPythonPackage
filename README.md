@@ -433,8 +433,7 @@ To publish the tarball caches to a GitHub Release, you can run:
 > [!NOTE]
 > This requires the `GH_TOKEN` environment variable to be set or `gh auth login` to have been run beforehand.
 > Tarballs are expected in `<build-dir-root>/dist/` (POSIX `.tar.zst`) or in
-> `<build-dir-root>` itself (Windows `.zip`). The parent directory is also
-> searched, for caches left by older builds.
+> `<build-dir-root>` itself (Windows `.zip`).
 
 ```bash
 pixi run -e publish publish-tarball-cache --itk-package-version v6.0rc01 --build-dir-root /path/to/build/root
