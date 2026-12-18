@@ -88,6 +88,14 @@ compiler cache, runs the import test, and fails if a wheel is over PyPI's
 clone; give each checkout on one Windows machine its own short root, since
 a CMake cache made from another checkout fails to configure.
 
+The ITKPythonBuilds cache records absolute paths, so module builds can use
+a native cache only when it was built from a checkout at
+`/Users/svc-dashboard/D/P/ITKPythonPackage` (macOS, build root
+`/Users/svc-dashboard/D/P/ITKPythonPackage-build`) or `C:\BDR\IPP` (Windows,
+build root `C:\BDR`). From any other checkout or build root,
+`release-wheels` builds that target's wheels without the cache and prints a
+`NOTE` saying so.
+
 ### Keeping rebuilds fast
 
 - **Keep the compiler cache between releases.** A warm cache serves
@@ -123,7 +131,7 @@ version throughout.
 
 Upload the full set to TestPyPI and install it from there before anything
 goes to PyPI. A file can be uploaded only once, on TestPyPI as on PyPI, so
-use a fresh development version (for example `6.0b3.dev1`) for each trial.
+use a fresh development version (for example `6.0rc1.dev1`) for each trial.
 
 1. **Get access.** TestPyPI accounts are separate from PyPI and GitHub.
    Enable two-factor authentication, then ask an owner of the `itk` and

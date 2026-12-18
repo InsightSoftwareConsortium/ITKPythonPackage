@@ -20,6 +20,9 @@ import sys
 from pathlib import Path
 
 TESTPYPI_URL = "https://test.pypi.org/legacy/"
+# This file is Utilities/scripts/ of the checkout; builds go beside it.
+IPP_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_DIST_DIRECTORY = IPP_DIR.parent / "ITKPythonPackage-build" / "dist"
 
 
 def upload_command(args: argparse.Namespace, wheels: list[Path]) -> list[str]:
@@ -50,8 +53,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--dist-directory",
         type=Path,
-        default=Path(__file__).resolve().parent.parent.parent
-        / "ITKPythonPackage-build/dist",
+        default=DEFAULT_DIST_DIRECTORY,
         help="Root of the build dist directory containing dist/*.whl (default: ../ITKPythonPackage-build/dist)",
     )
     destination = parser.add_mutually_exclusive_group()
