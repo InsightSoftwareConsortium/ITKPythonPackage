@@ -17,6 +17,9 @@ import sys
 from pathlib import Path
 
 ITKPYTHONBUILDS_REPO = "InsightSoftwareConsortium/ITKPythonBuilds"
+# This file is Utilities/scripts/ of the checkout; builds go beside it.
+IPP_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_BUILD_DIR_ROOT = IPP_DIR.parent / "ITKPythonPackage-build"
 
 
 def main() -> int:
@@ -26,8 +29,7 @@ def main() -> int:
     parser.add_argument(
         "--build-dir-root",
         type=Path,
-        default=Path(__file__).resolve().parent.parent.parent
-        / "ITKPythonPackage-build",
+        default=DEFAULT_BUILD_DIR_ROOT,
         help="Root of the build directory (caches are in its dist/, or in it on Windows). Default: ../ITKPythonPackage-build",
     )
     parser.add_argument(

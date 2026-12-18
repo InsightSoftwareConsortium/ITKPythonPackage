@@ -33,6 +33,15 @@ def _args(**overrides: object) -> argparse.Namespace:
     return argparse.Namespace(**values)
 
 
+def test_the_default_dist_directory_is_beside_the_checkout() -> None:
+    # It counted one directory too few and landed inside the checkout, where
+    # no build writes, so the documented bare invocation found no wheel.
+    checkout = SCRIPT.resolve().parents[2]
+    default = publish_wheels.DEFAULT_DIST_DIRECTORY
+    assert default == checkout.parent / "ITKPythonPackage-build" / "dist"
+    assert checkout not in default.parents
+
+
 def test_repository_names_a_pypirc_section() -> None:
     cmd = publish_wheels.upload_command(_args(repository="testpypi"), WHEELS)
     assert cmd == ["twine", "upload", "--repository", "testpypi", str(WHEELS[0])]

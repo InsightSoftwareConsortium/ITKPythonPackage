@@ -48,6 +48,15 @@ def _publish(
     return publish_tarball_cache.main(), commands
 
 
+def test_the_default_build_directory_is_beside_the_checkout() -> None:
+    # It counted one directory too few and landed inside the checkout, where
+    # no build writes, so the documented bare invocation found no cache.
+    checkout = SCRIPT.resolve().parents[2]
+    default = publish_tarball_cache.DEFAULT_BUILD_DIR_ROOT
+    assert default == checkout.parent / "ITKPythonPackage-build"
+    assert checkout not in default.parents
+
+
 @pytest.mark.parametrize("built", [True, False])
 def test_a_stale_cache_beside_the_build_directory_is_never_uploaded(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, built: bool
