@@ -27,6 +27,17 @@ CONTAINER_ITK_SOURCE_DIR=${CONTAINER_PACKAGE_BUILD_DIR}/ITK
 BUILD_WHEELS_EXTRA_FLAGS=${BUILD_WHEELS_EXTRA_FLAGS:=""}
 read -ra BUILD_WHEELS_EXTRA_FLAGS_ARRAY <<<"${BUILD_WHEELS_EXTRA_FLAGS}"
 
+# Everything under /work is bind mounted from the host. This container runs as
+# root, and a mount that reports another owner - a macOS host's, say - makes
+# git refuse the repositories the build clones there ("detected dubious
+# ownership"), failing the ITK configure step at the first FetchContent clone.
+# The container is ephemeral and every path in it comes from this build, so
+# trust them all. Config through the environment rather than a git config file,
+# which the container user may have nowhere writable to put.
+export GIT_CONFIG_COUNT=1
+export GIT_CONFIG_KEY_0=safe.directory
+export GIT_CONFIG_VALUE_0='*'
+
 echo "BUILD FOR ${PY_ENVS}"
 read -ra PY_ENVS_ARRAY <<<"${PY_ENVS}"
 
