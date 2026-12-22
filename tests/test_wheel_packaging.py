@@ -273,3 +273,32 @@ def test_cleanup_removes_listed_module_clones_and_skips_bare_names(
     post_build_cleanup(tmp_path, "x64", source_dir, "Bare@v1:Org/ITKFoo@v2")
     assert not (source_dir / "ITKFoo").exists()
     assert (source_dir / "Bare").exists()
+
+
+@pytest.mark.skipif(
+    shutil.which("tar") is None or shutil.which("git") is None,
+    reason="needs tar and git",
+)
+def test_only_the_checkouts_tracked_files_are_archived(tmp_path: Path) -> None:
+    """Build trees left in the checkout made a cache 3.7x too big."""
+    build_root = tmp_path / "build-root"
+    builder = _RealTarBuilder(build_root, tar_ok=True, zstd_ok=True)
+    checkout = builder.source_dir
+    (checkout / "scripts").mkdir()
+    (checkout / "scripts" / "build_wheels.py").write_text("")
+    (checkout / "gone.txt").write_text("")
+    subprocess.run(["git", "init", "-q", str(checkout)], check=True)
+    subprocess.run(["git", "-C", str(checkout), "add", "."], check=True)
+    (checkout / "gone.txt").unlink()
+    (checkout / "ITK-cp311-aarch64").mkdir()
+    (checkout / "ITK-cp311-aarch64" / "big.a").write_text("")
+    (build_root / "build").mkdir()
+    (build_root / "build" / "CMakeCache.txt").write_text("")
+
+    builder.create_tarball()
+
+    with tarfile.open(builder.archive) as archive:
+        names = set(archive.getnames())
+    assert "ITKPythonPackage/scripts/build_wheels.py" in names
+    assert "build-root/build/CMakeCache.txt" in names
+    assert not [n for n in names if "ITK-cp311" in n or "gone" in n]
