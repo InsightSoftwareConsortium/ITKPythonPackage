@@ -219,6 +219,8 @@ def create_posix_tarball(
             *ipp_paths,
         ],
         check=True,
+        # Else macOS tar adds a ._ entry for each file with extended attributes.
+        env={"COPYFILE_DISABLE": "1"},
     )
     file_list.unlink(missing_ok=True)
     if not tar_path.exists() or tar_path.stat().st_size == 0:
