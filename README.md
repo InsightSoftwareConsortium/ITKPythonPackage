@@ -414,10 +414,11 @@ build root (`scripts/wheel_packaging.py`); Windows writes
 > `release-wheels` makes the macOS and Windows caches only from these paths:
 > clone the repository at `/Users/svc-dashboard/D/P/ITKPythonPackage` on macOS
 > and at `C:\BDR\IPP` on Windows, and leave out `--build-root`. From any other
-> checkout or build root it builds the wheels without a cache and prints a
-> `NOTE`. `build_wheels.py` called directly does not check: run it from the
-> checkout in the table with `--build-dir-root` set to the build root in the
-> table (its default is `C:\BDR` on Windows and
+> checkout or build root it stops before building a tag (`--no-tarball-cache`
+> builds the tag without caches), and builds a branch or commit without a cache,
+> printing a `NOTE`. `build_wheels.py` called directly does not check: run it
+> from the checkout in the table with `--build-dir-root` set to the build root
+> in the table (its default is `C:\BDR` on Windows and
 > `<repo>/../ITKPythonPackage-build` elsewhere), or the cache will not be
 > usable by the reusable workflow. Check a finished cache with:
 >

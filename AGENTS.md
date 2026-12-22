@@ -93,8 +93,9 @@ a native cache only when it was built from a checkout at
 `/Users/svc-dashboard/D/P/ITKPythonPackage` (macOS, build root
 `/Users/svc-dashboard/D/P/ITKPythonPackage-build`) or `C:\BDR\IPP` (Windows,
 build root `C:\BDR`). From any other checkout or build root,
-`release-wheels` builds that target's wheels without the cache and prints a
-`NOTE` saying so.
+`release-wheels` stops before building a tag unless given `--no-tarball-cache`,
+which builds no cache; a branch or commit builds that target's wheels without
+the cache and prints a `NOTE` saying so.
 
 ### Keeping rebuilds fast
 

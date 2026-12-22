@@ -363,3 +363,16 @@ def test_dry_run_with_build_root_prints_it(
     assert f"--itk-source-dir {root / 'ITK'} " in out
     assert "NOTE: building windows-x64 without its build cache" in out
     assert "--build-itk-tarball-cache" not in out
+
+
+def test_a_tag_stops_without_a_usable_cache_unless_told_to_build_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(rw.Host, "detect", staticmethod(lambda: MAC_ARM64))
+    args = ["--dry-run", "--build-root", str(tmp_path / "B312"), "v6.0rc01"]
+    with pytest.raises(SystemExit, match="--no-tarball-cache"):
+        rw.main(args)
+    assert rw.main(["--no-tarball-cache", *args]) == 0
+    out = capsys.readouterr().out
+    assert "=== manylinux-aarch64" in out
+    assert "--build-itk-tarball-cache" not in out

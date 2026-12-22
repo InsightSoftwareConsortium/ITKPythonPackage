@@ -331,8 +331,10 @@ Or via ``build_wheels.py`` directly:
    - **Windows**: checkout ``C:\BDR\IPP``, build root ``C:\BDR``
 
    ``release-wheels`` makes the macOS and Windows caches only from these
-   paths, so clone the repository there and leave out ``--build-root``; from
-   any other checkout or build root it builds the wheels without a cache. Run
+   paths, so clone the repository there and leave out ``--build-root``. From
+   any other checkout or build root it stops before building a tag
+   (``--no-tarball-cache`` builds the tag without caches), and builds a branch
+   or commit without a cache. Run
    ``build_wheels.py`` from the checkout above with ``--build-dir-root`` set to
    the build root above.
 

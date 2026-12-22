@@ -326,8 +326,9 @@ def plan(
     pixi: str = "pixi",
     epoch: str | None = None,
     build_root: Path | None = None,
+    cache: bool = True,
 ) -> list[Step]:
-    """The build of each target, in order."""
+    """The build of each target, in order; *cache* False builds no build cache."""
     native_root = native_build_root(build_root)
     steps = []
     for target in targets:
@@ -335,9 +336,9 @@ def plan(
         if release_target.pixi_env is not None:
             env_name = release_target.pixi_env
             cache_flag = (
-                []
-                if cache_unusable_reason(target, IPP_DIR, native_root)
-                else ["--build-itk-tarball-cache"]
+                ["--build-itk-tarball-cache"]
+                if cache and not cache_unusable_reason(target, IPP_DIR, native_root)
+                else []
             )
             steps.append(
                 Step(
@@ -386,7 +387,9 @@ def plan(
                         # Docker Desktop and docker-group users need no sudo.
                         "NO_SUDO": os.environ.get("NO_SUDO", "1"),
                         "USE_CCACHE": "1",
-                        "BUILD_WHEELS_EXTRA_FLAGS": "--build-itk-tarball-cache",
+                        "BUILD_WHEELS_EXTRA_FLAGS": (
+                            "--build-itk-tarball-cache" if cache else ""
+                        ),
                     },
                     dist_dir=container_build_root(arch) / "dist",
                 )
@@ -448,6 +451,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         ),
     )
     parser.add_argument(
+        "--no-tarball-cache",
+        dest="tarball_cache",
+        action="store_false",
+        help=(
+            "build no ITKPythonBuilds cache; needed to build a tag where module "
+            "builds could not use the macOS or Windows cache"
+        ),
+    )
+    parser.add_argument(
         "--dry-run", action="store_true", help="print the builds and stop"
     )
     return parser.parse_args(argv)
@@ -483,15 +495,30 @@ def main(argv: list[str] | None = None) -> int:
         )
     print(f"ITK {args.itk_ref} = {commit}; package version {version}", flush=True)
     for target in targets:
-        if reason := cache_unusable_reason(target, IPP_DIR, build_root):
-            print(
-                f"NOTE: building {target} without its build cache: {reason}.",
-                flush=True,
+        reason = cache_unusable_reason(target, IPP_DIR, build_root)
+        if not args.tarball_cache or reason is None:
+            continue
+        # A release without its cache shows only hours later, when there is
+        # nothing to publish, so a tag stops here unless the caller opts out.
+        if ref_is_tag:
+            msg = (
+                f"Stopping before building tag {args.itk_ref}: its {target} "
+                f"cache would be unusable, as {reason}. Build from those paths, "
+                f"or pass --no-tarball-cache to build the tag without caches."
             )
+            raise SystemExit(msg)
+        print(f"NOTE: building {target} without its build cache: {reason}.", flush=True)
 
     failed = []
     for step in plan(
-        targets, itk_source, commit, version, pixi, epoch, args.build_root
+        targets,
+        itk_source,
+        commit,
+        version,
+        pixi,
+        epoch,
+        args.build_root,
+        args.tarball_cache,
     ):
         env_text = " ".join(f"{k}={v}" for k, v in step.env.items())
         print(f"\n=== {step.target}: {env_text} {' '.join(step.command)}", flush=True)
