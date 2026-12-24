@@ -1,15 +1,14 @@
 """Upload ITK build cache tarballs to a GitHub Release.
 
 Usage:
-    pixi run -e publish publish-tarball-cache --itk-package-version v6.0b02
-    pixi run -e publish publish-tarball-cache --itk-package-version v6.0b02 --create-release
+    pixi run -e publish publish-tarball-cache --itk-package-version v6.0rc01
+    pixi run -e publish publish-tarball-cache --itk-package-version v6.0rc01 --create-release
 
 Authentication:
     Set the GH_TOKEN environment variable, or run `gh auth login` beforehand.
 
 Cache files are expected at {build-dir-root}/dist/ITKPythonBuilds-*.tar.zst
-(POSIX) or {build-dir-root}/ITKPythonBuilds-*.zip (Windows). Caches from older
-builds at {build-dir-root}/../ITKPythonBuilds-*.tar.zst are also picked up.
+(POSIX) or {build-dir-root}/ITKPythonBuilds-*.zip (Windows).
 """
 
 import argparse
@@ -18,6 +17,9 @@ import sys
 from pathlib import Path
 
 ITKPYTHONBUILDS_REPO = "InsightSoftwareConsortium/ITKPythonBuilds"
+# This file is Utilities/scripts/ of the checkout; builds go beside it.
+IPP_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_BUILD_DIR_ROOT = IPP_DIR.parent / "ITKPythonPackage-build"
 
 
 def main() -> int:
@@ -27,14 +29,13 @@ def main() -> int:
     parser.add_argument(
         "--build-dir-root",
         type=Path,
-        default=Path(__file__).resolve().parent.parent.parent
-        / "ITKPythonPackage-build",
-        help="Root of the build directory (tarballs are in its parent). Default: ../ITKPythonPackage-build",
+        default=DEFAULT_BUILD_DIR_ROOT,
+        help="Root of the build directory (caches are in its dist/, or in it on Windows). Default: ../ITKPythonPackage-build",
     )
     parser.add_argument(
         "--itk-package-version",
         required=True,
-        help="Release tag name, e.g. v6.0b02",
+        help="Release tag name, e.g. v6.0rc01",
     )
     parser.add_argument(
         "--repo",
@@ -50,27 +51,22 @@ def main() -> int:
 
     build_directory = Path(args.build_dir_root)
     dist_directory = build_directory / "dist"
-    legacy_tarball_dir = build_directory.parent
     # POSIX builds write .tar.zst to dist/, Windows builds write .zip to the build
-    # directory; caches from older builds sit beside the build directory.
+    # directory. The parent is not searched: it can hold other builds' stale caches.
     tarballs = sorted(
         list(dist_directory.glob("ITKPythonBuilds-*.tar.zst"))
-        + list(legacy_tarball_dir.glob("ITKPythonBuilds-*.tar.zst"))
         + list(build_directory.glob("ITKPythonBuilds-*.zip"))
     )
 
     if not tarballs:
         print(
             f"Error: No ITKPythonBuilds-*.tar.zst or .zip files found in "
-            f"{dist_directory}, {legacy_tarball_dir}, or {build_directory}.",
+            f"{dist_directory} or {build_directory}.",
             file=sys.stderr,
         )
         return 1
 
-    print(
-        f"Found {len(tarballs)} cache file(s) under {build_directory} "
-        f"and {legacy_tarball_dir}:"
-    )
+    print(f"Found {len(tarballs)} cache file(s) under {build_directory}:")
     for tb in tarballs:
         size_mb = tb.stat().st_size / (1024 * 1024)
         print(f"  {tb.name} ({size_mb:.1f} MB)")

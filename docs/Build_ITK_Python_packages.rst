@@ -106,7 +106,7 @@ Linux
 
    pixi run python3 scripts/build_wheels.py \
      --platform-env linux-py311 \
-     --itk-git-tag v6.0b01 \
+     --itk-git-tag v6.0rc01 \
      --no-build-itk-tarball-cache
 
 macOS
@@ -116,7 +116,7 @@ macOS
 
    pixi run python3 scripts/build_wheels.py \
      --platform-env macosx-py311 \
-     --itk-git-tag v6.0b01 \
+     --itk-git-tag v6.0rc01 \
      --no-build-itk-tarball-cache
 
 Windows
@@ -128,7 +128,7 @@ Similarly, on windows
 
    pixi run python3 scripts/build_wheels.py `
      --platform-env windows-py311 `
-     --itk-git-tag v6.0b01 `
+     --itk-git-tag v6.0rc01 `
      --no-build-itk-tarball-cache
 
 
@@ -208,7 +208,7 @@ for example::
 
    pixi run python3 scripts/build_wheels.py \
      --platform-env macosx-py311 \
-     --itk-git-tag v6.0b01 \
+     --itk-git-tag v6.0rc01 \
      -DBUILD_SHARED_LIBS:BOOL=OFF
 
 
@@ -297,12 +297,13 @@ artifacts) so that external module builds can skip the costly ITK compilation st
 These are the same caches distributed via `ITKPythonBuilds
 <https://github.com/InsightSoftwareConsortium/ITKPythonBuilds>`_ releases.
 
-``release-wheels`` builds a cache for every target it builds, by passing
-``--build-itk-tarball-cache`` to ``build_wheels.py``:
+``release-wheels`` builds a cache, by passing ``--build-itk-tarball-cache``
+to ``build_wheels.py``, for every manylinux target it builds, and for a macOS
+or Windows target built from the checkout and build root listed below:
 
 .. code-block:: bash
 
-   pixi run release-wheels v6.0b01
+   pixi run release-wheels v6.0rc01
 
 POSIX builds write ``dist/ITKPythonBuilds-<platform>-<arch>.tar.zst`` under the
 build root (``scripts/wheel_packaging.py``); Windows writes
@@ -314,22 +315,28 @@ Or via ``build_wheels.py`` directly:
 
    pixi run python3 scripts/build_wheels.py \
      --platform-env macosx-py311 \
-     --itk-git-tag v6.0b01 \
+     --itk-git-tag v6.0rc01 \
      --build-itk-tarball-cache
 
 .. important::
-   Build caches embed absolute paths. They must be extracted to the same path
-   they were built from or CMake will fail to locate required files. The
-   standard CI/CD paths are:
+   Build caches embed absolute paths, of both the build root and the
+   ITKPythonPackage checkout. They must be extracted to the same paths they
+   were built from or CMake will fail to locate required files. The standard
+   CI/CD paths are:
 
-   - **manylinux (Docker)**: ``/work/ITKPythonPackage-build``
-   - **macOS**: ``/Users/svc-dashboard/D/P/ITKPythonPackage-build``
-   - **Windows**: ``C:\BDR``
+   - **manylinux (Docker)**: checkout ``/work/ITKPythonPackage``, build root
+     ``/work/ITKPythonPackage-build``
+   - **macOS**: checkout ``/Users/svc-dashboard/D/P/ITKPythonPackage``, build
+     root ``/Users/svc-dashboard/D/P/ITKPythonPackage-build``
+   - **Windows**: checkout ``C:\BDR\IPP``, build root ``C:\BDR``
 
-   ``release-wheels`` uses the manylinux and Windows paths by default. On
-   macOS, clone the repository at ``/Users/svc-dashboard/D/P/ITKPythonPackage``
-   or pass ``--build-root /Users/svc-dashboard/D/P/ITKPythonPackage-build``
-   (``--build-dir-root`` for ``build_wheels.py``).
+   ``release-wheels`` makes the macOS and Windows caches only from these
+   paths, so clone the repository there and leave out ``--build-root``. From
+   any other checkout or build root it stops before building a tag
+   (``--no-tarball-cache`` builds the tag without caches), and builds a branch
+   or commit without a cache. Run
+   ``build_wheels.py`` from the checkout above with ``--build-dir-root`` set to
+   the build root above.
 
 
 Output Artifacts
@@ -453,7 +460,7 @@ repository.
 .. code-block:: bash
 
    pixi run -e publish publish-tarball-cache \
-     --itk-package-version v6.0b02 \
+     --itk-package-version v6.0rc01 \
      --build-dir-root /path/to/build \
      --create-release
 
@@ -466,7 +473,7 @@ Additional options:
    * - Option
      - Description
    * - ``--itk-package-version``
-     - **(required)** Release tag name (e.g. ``v6.0b02``)
+     - **(required)** Release tag name (e.g. ``v6.0rc01``)
    * - ``--build-dir-root``
      - Root of the build directory; tarballs are found in its ``dist/``
        (POSIX ``.tar.zst``) or inside it (Windows ``.zip``)

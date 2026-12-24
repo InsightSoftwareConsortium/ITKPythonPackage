@@ -118,9 +118,29 @@ def test_native_build_passes_the_commit_and_version(tmp_path: Path) -> None:
     assert cmd[cmd.index("--itk-source-dir") + 1] == str(tmp_path / "ITK")
     assert cmd[cmd.index("--itk-git-tag") + 1] == "abc123"
     assert cmd[cmd.index("--itk-package-version") + 1] == "6.0b3"
-    assert "--build-itk-tarball-cache" in cmd
     assert "--use-compiler-cache" in cmd
     assert step.env == {}
+
+
+@pytest.mark.parametrize("target", ["macos-arm64", "windows-x64"])
+def test_the_cache_is_built_only_where_module_builds_unpack_it(
+    target: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = rw.RELEASE_TARGETS[target].module_paths
+    assert paths is not None
+    checkout, root = paths
+
+    def builds_cache(ipp_dir: Path, build_root: Path) -> bool:
+        monkeypatch.setattr(rw, "IPP_DIR", ipp_dir)
+        (step,) = rw.plan(
+            [target], build_root / "ITK", "abc", "6.0rc1", "pixi", None, build_root
+        )
+        return "--build-itk-tarball-cache" in step.command
+
+    assert builds_cache(checkout, root)
+    assert builds_cache(checkout, root.parent / "x" / ".." / root.name)
+    assert not builds_cache(checkout, tmp_path / "B312")
+    assert not builds_cache(tmp_path / "ITKPythonPackage", root)
 
 
 def test_container_build_runs_without_sudo_unless_asked(
@@ -341,3 +361,18 @@ def test_dry_run_with_build_root_prints_it(
     out = capsys.readouterr().out
     assert f"--build-dir-root {root} " in out
     assert f"--itk-source-dir {root / 'ITK'} " in out
+    assert "NOTE: building windows-x64 without its build cache" in out
+    assert "--build-itk-tarball-cache" not in out
+
+
+def test_a_tag_stops_without_a_usable_cache_unless_told_to_build_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(rw.Host, "detect", staticmethod(lambda: MAC_ARM64))
+    args = ["--dry-run", "--build-root", str(tmp_path / "B312"), "v6.0rc01"]
+    with pytest.raises(SystemExit, match="--no-tarball-cache"):
+        rw.main(args)
+    assert rw.main(["--no-tarball-cache", *args]) == 0
+    out = capsys.readouterr().out
+    assert "=== manylinux-aarch64" in out
+    assert "--build-itk-tarball-cache" not in out

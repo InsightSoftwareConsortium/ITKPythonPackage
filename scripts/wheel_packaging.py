@@ -6,6 +6,7 @@ express the path and cleanup rules without invoking ``tar`` or ``zstd``.
 """
 
 import contextlib
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
@@ -163,17 +164,35 @@ def create_posix_tarball(
         print("\nTarball will be created for local reuse but may not work in CI/CD.")
         print("=" * 70 + "\n")
 
-    tarball_include_paths = [
-        str(rel_build),
-        str(rel_ipp),
-    ]
-
     if tar_path.exists():
         print(f"Removing existing tarball {tar_path}")
         tar_path.unlink()
     if zst_path.exists():
         print(f"Removing existing zstd tarball {zst_path}")
         zst_path.unlink()
+
+    # A build writes only under its build root, so module builds need just the
+    # checkout's tracked files; build trees and caches left in it would bloat
+    # every download.
+    try:
+        tracked = subprocess.run(
+            ["git", "-C", str(ipp_source_dir), "ls-files", "-z"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+    except (OSError, subprocess.CalledProcessError):
+        tracked = None
+    file_list = tar_path.with_name(f"{tar_path.name}.files")
+    if tracked is not None:
+        # A tracked file deleted from the working tree would fail tar.
+        names = [n for n in tracked.split("\0") if n]
+        names = [n for n in names if (ipp_source_dir / n).exists()]
+        file_list.write_text("".join(f"{rel_ipp / n}\0" for n in names))
+        ipp_options, ipp_paths = ["--null", "-T", str(file_list)], []
+    else:
+        print(f"WARNING: {ipp_source_dir} is not a git checkout; archiving all of it.")
+        ipp_options, ipp_paths = [], [str(rel_ipp)]
 
     run(
         [
@@ -195,10 +214,15 @@ def create_posix_tarball(
             "--exclude=*/.pixi/*",
             "--exclude=*/castxml_inputs/*",
             "--exclude=*/Wrapping/Modules/*",
-            *tarball_include_paths,
+            *ipp_options,
+            str(rel_build),
+            *ipp_paths,
         ],
         check=True,
+        # Else macOS tar adds a ._ entry for each file with extended attributes.
+        env={"COPYFILE_DISABLE": "1"},
     )
+    file_list.unlink(missing_ok=True)
     if not tar_path.exists() or tar_path.stat().st_size == 0:
         msg = f"tar produced no usable archive at {tar_path}"
         raise RuntimeError(msg)

@@ -88,13 +88,13 @@ cd ITKPythonPackage
 One command builds every release wheel the machine can build:
 
 ```bash
-pixi run release-wheels v6.0b03
+pixi run release-wheels v6.0rc01
 ```
 
 For a branch or commit, also give the package version:
 
 ```bash
-pixi run release-wheels 2385a1b5d9 6.0b3
+pixi run release-wheels 2385a1b5d9 6.0rc1
 ```
 
 | Machine       | Wheels it builds                         |
@@ -177,10 +177,10 @@ Available pixi platform build environments:
 | `windows`      | x86_64          | py311           |
 
 ```bash
-# Building ITK Python Wheels on macOS for ITK v6.0b01
+# Building ITK Python Wheels on macOS for ITK v6.0rc01
 pixi run -e macosx-py311 python3 scripts/build_wheels.py \
   --platform-env macosx-py311 \
-  --itk-git-tag v6.0b01 \
+  --itk-git-tag v6.0rc01 \
   --no-build-itk-tarball-cache
 ```
 
@@ -190,8 +190,8 @@ Key options:
 | -------------------------------- | ------------------------------------------------------ | ----------------------------- |
 | `--platform-env`                 | Target platform and Python version                     | `macosx-py311`                |
 | `--build-dir-root`               | Location for build artifacts                           | `/tmp/ITKPythonPackage-build` |
-| `--itk-git-tag`                  | ITK version/branch/commit to use                       | `0ffcaed`, `main`, `v6.0b01`  |
-| `--itk-package-version`          | PEP440 version string for wheels                       | `v6.0b01`                     |
+| `--itk-git-tag`                  | ITK version/branch/commit to use                       | `0ffcaed`, `main`, `v6.0rc01` |
+| `--itk-package-version`          | PEP440 version string for wheels                       | `v6.0rc01`                    |
 | `--manylinux-version`            | Manylinux standard version                             | `_2_28`                       |
 | `--module-source-dir`            | Path to remote module to build                         | `/path/to/module`             |
 | `--itk-module-deps`              | Remote module dependencies                             | `Mod1@tag:Mod2@tag`           |
@@ -331,8 +331,8 @@ manylinux wheels are built inside the manylinux container, which
 
 ```bash
 ITK_SOURCE_DIR=/path/to/your/ITK \
-ITK_GIT_TAG=v6.0b03 \
-ITK_PACKAGE_VERSION=v6.0b03 \
+ITK_GIT_TAG=v6.0rc01 \
+ITK_PACKAGE_VERSION=v6.0rc01 \
 bash scripts/dockcross-manylinux-build-wheels.sh py311
 ```
 
@@ -388,10 +388,12 @@ To see how to build ITK Python Build Caches, see this section:
 
 `release-wheels` builds the caches compatible with GitHub Actions CI and the
 ITKPythonBuilds repository alongside the wheels: it passes
-`--build-itk-tarball-cache` to `build_wheels.py` for every target.
+`--build-itk-tarball-cache` to `build_wheels.py` for every manylinux target,
+and for a macOS or Windows target built from the checkout and build root
+below.
 
 ```bash
-pixi run release-wheels v6.0b03
+pixi run release-wheels v6.0rc01
 ```
 
 POSIX builds write `dist/ITKPythonBuilds-<platform>-<arch>.tar.zst` under the
@@ -399,22 +401,25 @@ build root (`scripts/wheel_packaging.py`); Windows writes
 `ITKPythonBuilds-windows.zip` in the build root.
 
 > [!IMPORTANT]
-> Build caches embed absolute paths. If you extract a tarball to a different
-> path than it was built with, CMake will fail. The paths CI extracts to are:
+> Build caches embed absolute paths, of both the build root and the
+> ITKPythonPackage checkout. If you extract a tarball to different paths than
+> it was built with, CMake will fail. The paths CI extracts to are:
 >
-> | Platform           | Path the cache must be built at                   |
-> | ------------------ | ------------------------------------------------- |
-> | manylinux (Docker) | `/work/ITKPythonPackage-build`                    |
-> | macOS              | `/Users/svc-dashboard/D/P/ITKPythonPackage-build` |
-> | Windows            | `C:\BDR`                                          |
+> | Platform           | ITKPythonPackage checkout                   | Build root                                        |
+> | ------------------ | ------------------------------------------- | ------------------------------------------------- |
+> | manylinux (Docker) | `/work/ITKPythonPackage`                    | `/work/ITKPythonPackage-build`                    |
+> | macOS              | `/Users/svc-dashboard/D/P/ITKPythonPackage` | `/Users/svc-dashboard/D/P/ITKPythonPackage-build` |
+> | Windows            | `C:\BDR\IPP`                                | `C:\BDR`                                          |
 >
-> `release-wheels` uses the manylinux and Windows paths by default. On macOS
-> its build root is `<repo>/../ITKPythonPackage-build`, so clone the
-> repository at `/Users/svc-dashboard/D/P/ITKPythonPackage` or pass
-> `--build-root /Users/svc-dashboard/D/P/ITKPythonPackage-build`.
-> `build_wheels.py` called directly defaults to `C:\BDR` on Windows and to
-> `<repo>/../ITKPythonPackage-build` elsewhere, so a macOS cache built that way
-> needs `--build-dir-root` set to the path in the table, or it will not be
+> `release-wheels` makes the macOS and Windows caches only from these paths:
+> clone the repository at `/Users/svc-dashboard/D/P/ITKPythonPackage` on macOS
+> and at `C:\BDR\IPP` on Windows, and leave out `--build-root`. From any other
+> checkout or build root it stops before building a tag (`--no-tarball-cache`
+> builds the tag without caches), and builds a branch or commit without a cache,
+> printing a `NOTE`. `build_wheels.py` called directly does not check: run it
+> from the checkout in the table with `--build-dir-root` set to the build root
+> in the table (its default is `C:\BDR` on Windows and
+> `<repo>/../ITKPythonPackage-build` elsewhere), or the cache will not be
 > usable by the reusable workflow. Check a finished cache with:
 >
 > ```bash
@@ -433,11 +438,10 @@ To publish the tarball caches to a GitHub Release, you can run:
 > [!NOTE]
 > This requires the `GH_TOKEN` environment variable to be set or `gh auth login` to have been run beforehand.
 > Tarballs are expected in `<build-dir-root>/dist/` (POSIX `.tar.zst`) or in
-> `<build-dir-root>` itself (Windows `.zip`). The parent directory is also
-> searched, for caches left by older builds.
+> `<build-dir-root>` itself (Windows `.zip`).
 
 ```bash
-pixi run -e publish publish-tarball-cache --itk-package-version v6.0b02 --build-dir-root /path/to/build/root
+pixi run -e publish publish-tarball-cache --itk-package-version v6.0rc01 --build-dir-root /path/to/build/root
 ```
 
 Users can also specify the GitHub repository to publish to using `--repo` (defaults to ITKPythonBuilds) and
